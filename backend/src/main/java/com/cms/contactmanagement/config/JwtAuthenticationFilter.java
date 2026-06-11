@@ -44,7 +44,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     log.debug("JWT authenticated request: email={}, path={}", email, request.getRequestURI());
                 }
             } else {
-                log.info("JWT rejected: path={}", request.getRequestURI());
+                log.warn("JWT rejected: path={}", request.getRequestURI());
             }
         }
 

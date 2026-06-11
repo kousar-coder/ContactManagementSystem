@@ -42,6 +42,9 @@ class ContactControllerWebMvcTest {
     private ContactService contactService;
 
     @MockBean
+    private com.cms.contactmanagement.repository.UserRepository userRepository;
+
+    @MockBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @MockBean
