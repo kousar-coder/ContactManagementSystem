@@ -1,11 +1,11 @@
 package com.cms.contactmanagement;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest
-@Disabled("Disabled for unit-test runs: requires a configured/running SQL Server")
+@ActiveProfiles("test")
 class ContactManagementApplicationTests {
 
     @Test

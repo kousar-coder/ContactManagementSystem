@@ -14,6 +14,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -46,7 +47,10 @@ public class ContactServiceImpl implements ContactService {
         Long userId = currentUserId();
         log.info("Fetching contact: contactId={}, userId={}", contactId, userId);
 
-        return getOwnedContactOrThrow(contactId, userId);
+        Contact contact = getOwnedContactOrThrow(contactId, userId);
+        contact.getEmailAddresses().size();
+        contact.getPhoneNumbers().size();
+        return contact;
     }
 
     @Override
@@ -54,7 +58,12 @@ public class ContactServiceImpl implements ContactService {
     public Page<Contact> getAllContacts(Pageable pageable) {
         Long userId = currentUserId();
         log.info("Listing contacts: userId={}, page={}, size={}", userId, pageable.getPageNumber(), pageable.getPageSize());
-        return contactRepository.findAllByUserId(userId, pageable);
+        Page<Contact> contacts = contactRepository.findAllByUserId(userId, pageable);
+        contacts.forEach(c -> {
+            c.getEmailAddresses().size();
+            c.getPhoneNumbers().size();
+        });
+        return contacts;
     }
 
     @Override
@@ -65,7 +74,12 @@ public class ContactServiceImpl implements ContactService {
         String ln = normalizeBlankToNull(lastName);
         log.info("Searching contacts: userId={}, firstName='{}', lastName='{}', page={}, size={}",
                 userId, fn, ln, pageable.getPageNumber(), pageable.getPageSize());
-        return contactRepository.searchByUserIdAndName(userId, fn, ln, pageable);
+        Page<Contact> contacts = contactRepository.searchByUserIdAndName(userId, fn, ln, pageable);
+        contacts.forEach(c -> {
+            c.getEmailAddresses().size();
+            c.getPhoneNumbers().size();
+        });
+        return contacts;
     }
 
     @Override
@@ -75,7 +89,12 @@ public class ContactServiceImpl implements ContactService {
         String t = normalizeBlankToNull(term);
         log.info("Searching contacts by term: userId={}, term='{}', page={}, size={}",
                 userId, t, pageable.getPageNumber(), pageable.getPageSize());
-        return contactRepository.searchByUserIdAndTerm(userId, t, pageable);
+        Page<Contact> contacts = contactRepository.searchByUserIdAndTerm(userId, t, pageable);
+        contacts.forEach(c -> {
+            c.getEmailAddresses().size();
+            c.getPhoneNumbers().size();
+        });
+        return contacts;
     }
 
     @Override
@@ -113,6 +132,38 @@ public class ContactServiceImpl implements ContactService {
 
         contactRepository.delete(existing);
         log.info("Contact deleted: contactId={}, userId={}", contactId, userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Contact> getAllContactsList() {
+        Long userId = currentUserId();
+        log.info("Listing all contacts list for export: userId={}", userId);
+        List<Contact> contacts = contactRepository.findAllByUserId(userId);
+        contacts.forEach(c -> {
+            c.getEmailAddresses().size();
+            c.getPhoneNumbers().size();
+        });
+        return contacts;
+    }
+
+    @Override
+    @Transactional
+    public void bulkSaveContacts(List<Contact> contacts) {
+        Long userId = currentUserId();
+        log.info("Bulk saving contacts: count={}, userId={}", contacts.size(), userId);
+        for (Contact contact : contacts) {
+            contact.setId(null);
+            contact.setUserId(userId);
+            if (contact.getEmailAddresses() != null) {
+                contact.getEmailAddresses().forEach(e -> e.setContact(contact));
+            }
+            if (contact.getPhoneNumbers() != null) {
+                contact.getPhoneNumbers().forEach(p -> p.setContact(contact));
+            }
+        }
+        contactRepository.saveAll(contacts);
+        log.info("Bulk save completed successfully: count={}, userId={}", contacts.size(), userId);
     }
 
     private Contact getOwnedContactOrThrow(Long contactId, Long userId) {
